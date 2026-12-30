@@ -145,6 +145,13 @@ struct LEVELDB_EXPORT Options {
   // Many applications will benefit from passing the result of
   // NewBloomFilterPolicy() here.
   const FilterPolicy* filter_policy = nullptr;
+
+  // If true, a file that reads keep consulting without finding their key
+  // in it is compacted into the next level ("seek compaction").  If false,
+  // compactions are only triggered by level sizes and by CompactRange():
+  // reads never cause writes, but may keep consulting several files, which
+  // a filter_policy makes much cheaper.
+  bool seek_compaction = true;
 };
 
 // Options that control read operations

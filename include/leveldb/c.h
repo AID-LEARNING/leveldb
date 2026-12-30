@@ -192,6 +192,8 @@ LEVELDB_EXPORT void leveldb_options_set_max_file_size(leveldb_options_t*,
 
 enum { leveldb_no_compression = 0, leveldb_snappy_compression = 1 };
 LEVELDB_EXPORT void leveldb_options_set_compression(leveldb_options_t*, int);
+LEVELDB_EXPORT void leveldb_options_set_seek_compaction(leveldb_options_t*,
+                                                        unsigned char);
 
 /* Comparator */
 

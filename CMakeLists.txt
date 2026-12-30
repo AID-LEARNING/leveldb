@@ -517,3 +517,8 @@ if(LEVELDB_INSTALL)
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
   )
 endif(LEVELDB_INSTALL)
+
+if(LEVELDB_BUILD_BENCHMARKS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_executable(stress_bench "benchmarks/stress_bench.cc")
+  target_link_libraries(stress_bench leveldb Threads::Threads)
+endif()

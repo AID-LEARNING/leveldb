@@ -1178,6 +1178,10 @@ Iterator* DBImpl::NewIterator(const ReadOptions& options) {
 }
 
 void DBImpl::RecordReadSample(Slice key) {
+  // Spares iterators the mutex when the sample would be ignored anyway.
+  if (!options_.seek_compaction) {
+    return;
+  }
   MutexLock l(&mutex_);
   if (versions_->current()->RecordReadSample(key)) {
     MaybeScheduleCompaction();

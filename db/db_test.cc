@@ -803,6 +803,43 @@ TEST_F(DBTest, GetEncountersEmptyLevel) {
   } while (ChangeOptions());
 }
 
+TEST_F(DBTest, SeekCompactionCanBeDisabled) {
+  Options options = CurrentOptions();
+  options.seek_compaction = false;
+  Reopen(&options);
+
+  // Two overlapping files, in levels 0 and 2: the layout for which
+  // GetEncountersEmptyLevel expects reads to compact level 0.
+  int compaction_count = 0;
+  while (NumTableFilesAtLevel(0) == 0 || NumTableFilesAtLevel(2) == 0) {
+    ASSERT_LE(compaction_count, 100) << "could not fill levels 0 and 2";
+    compaction_count++;
+    Put("a", "begin");
+    Put("z", "end");
+    dbfull()->TEST_CompactMemTable();
+  }
+  dbfull()->TEST_CompactRange(1, nullptr, nullptr);
+  ASSERT_EQ(NumTableFilesAtLevel(0), 1);
+  ASSERT_EQ(NumTableFilesAtLevel(2), 1);
+
+  // Both read paths that would otherwise charge the level 0 file.
+  for (int i = 0; i < 1000; i++) {
+    ASSERT_EQ("NOT_FOUND", Get("missing"));
+  }
+  const std::string big(2 << 20, 'v');
+  ASSERT_LEVELDB_OK(Put("m", big));
+  for (int i = 0; i < 200; i++) {
+    Iterator* iter = db_->NewIterator(ReadOptions());
+    iter->Seek("m");
+    ASSERT_TRUE(iter->Valid());
+    delete iter;
+  }
+  DelayMilliseconds(1000);
+
+  ASSERT_EQ(NumTableFilesAtLevel(0), 1);
+  ASSERT_EQ(NumTableFilesAtLevel(2), 1);
+}
+
 TEST_F(DBTest, IterEmpty) {
   Iterator* iter = db_->NewIterator(ReadOptions());
 
